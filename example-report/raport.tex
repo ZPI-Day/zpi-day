@@ -1,0 +1,224 @@
+% Raport PRZYKŁADOWY -- system OKAP, zespół i wszystkie wyniki są fikcyjne.
+% Struktura zgodna z wytycznymi: https://zpi-day.org/raport.html
+\PassOptionsToPackage{table}{xcolor}  % \rowcolors w tabelach (xcolor ładuje już klasa)
+\documentclass[polish,edition=2026]{zpiday}
+
+\usepackage{booktabs}
+\usepackage{mathastext}  % cyfry i litery w trybie matematycznym czcionką tekstu (Fira Sans)
+\usepackage{caption}
+% mniejsze podpisy: ,,Rysunek 1.'' / ,,Tabela 1.''; podpisy tabel nad tabelą
+\captionsetup{font=small, labelfont=bf, labelsep=period, skip=6pt}
+\captionsetup[table]{position=top}
+% czytelniejsze tabele: większe odstępy między wierszami, paski co drugi wiersz
+\AtBeginEnvironment{table}{\small\renewcommand{\arraystretch}{1.3}\rowcolors{2}{gray!8}{white}}
+\newcommand{\ok}{\textcolor{green!45!black}{osiągnięty}}
+\newcommand{\czesciowo}{\textcolor{orange!85!black}{częściowo}}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+\title{Zdalna kolejka z~prognozą czasu oczekiwania dla uczelnianych punktów obsługi}
+\acronym{OKAP}
+\members{Jan Kowalski\orcid{0000-0000-0000-0000} \and Anna Nowak \and Piotr Wiśniewski \and Maria Zielińska}
+\supervisor{dr inż. Tomasz Przykładowy}
+\affiliation{Wydział Informatyki i~Telekomunikacji, Politechnika Wrocławska}
+\projectLogo{images/logo_mock_zpi.pdf}
+\zpiDayLogo{images/zpi-day-logo.png}
+
+% ikona technologii z podpisem
+\newcommand{\techicon}[2]{%
+    \begin{tabular}{c}
+        \includegraphics[height=1.0cm]{icons/#1.pdf} \\[-1mm]
+        \small #2
+    \end{tabular}%
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Kolejki w~dziekanatach wydłużają się gwałtownie w~okresach rejestracji i~sesji, a~studenci nie wiedzą, kiedy warto przyjść.
+Celem projektu było zbudowanie systemu OKAP, który pozwala zająć miejsce w~kolejce zdalnie, prognozuje czas oczekiwania i~pomaga pracownikom planować obsadę stanowisk.
+Rozwiązanie składa się z~aplikacji webowej dla studentów, panelu dla pracowników oraz usługi prognostycznej opartej na modelu szeregów czasowych uzupełnionym o~kalendarz akademicki.
+System sprawdzono w~czterotygodniowym pilotażu w~jednym dziekanacie, obejmującym 3\,412 wizyt.
+Średni czas fizycznego oczekiwania w~punkcie obsługi spadł z~27 do 9~minut, a~średni bezwzględny błąd prognozy wyniósł 4,1~minuty.
+Użytkownicy ocenili system na 82,5 punktu w~skali SUS.
+Wyniki pokazują, że zdalna kolejka z~prognozą może wyraźnie odciążyć punkty obsługi bez zmiany ich organizacji pracy.\footnote{Raport przykładowy: system OKAP, zespół oraz wszystkie przedstawione wyniki są fikcyjne.}
+\end{abstract}
+
+\section{Wstęp}
+Dziekanat jest dla studenta jednym z~niewielu miejsc, w~których sprawy nadal załatwia się osobiście: odbiór legitymacji, podpisy na wnioskach, wyjaśnianie rozliczeń.
+Ruch jest bardzo nierównomierny -- w~pierwszych tygodniach semestru i~przed sesją liczba wizyt rośnie nawet trzykrotnie, a~studenci czekają na korytarzu, nie wiedząc, ile to potrwa.
+Pracownicy z~kolei nie mają danych, na podstawie których mogliby z~wyprzedzeniem otworzyć dodatkowe stanowisko.
+
+Projekt adresuje trzy grupy odbiorców: \emph{studentów}, którzy chcą zaplanować wizytę; \emph{pracowników obsługi}, którzy wywołują kolejne osoby; oraz \emph{kierownika dziekanatu}, który ustala grafik.
+Na początku projektu sformułowaliśmy pięć celów wraz z~mierzalnymi kryteriami sukcesu (tab.~\ref{tab:cele}).
+
+\begin{table}[h]
+    \centering
+    \caption{Cele projektu i~kryteria ich oceny.}
+    \label{tab:cele}
+    \begin{tabular}{lll}
+        \toprule
+        \textbf{ID} & \textbf{Cel} & \textbf{Kryterium sukcesu} \\
+        \midrule
+        C1 & Zdalne zajmowanie miejsca w~kolejce & $\geq 50\%$ wizyt przez aplikację \\
+        C2 & Skrócenie oczekiwania w~punkcie obsługi & średnio $\leq 15$~min \\
+        C3 & Wiarygodna prognoza czasu oczekiwania & MAE $\leq 5$~min \\
+        C4 & Wysoka użyteczność & wynik SUS $\geq 75$ \\
+        C5 & Wsparcie planowania obsady stanowisk & dzienna rekomendacja dla kierownika \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\section{Prace związane i~przyjęte podejście}
+Na rynku dostępne są komercyjne systemy biletowe, np.\ rozwiązania firmy Qmatic~\cite{qmatic}, oparte na biletomatach i~ekranach w~poczekalni.
+Wymagają one jednak dedykowanego sprzętu i~fizycznej obecności przy pobieraniu numeru, co nie rozwiązuje problemu tłoku na korytarzu.
+Alternatywą są systemy rezerwacji terminów, ale sztywne okna czasowe źle sprawdzają się przy sprawach o~bardzo różnym czasie obsługi (od 1 do 20~minut).
+
+Do szacowania czasu oczekiwania można wykorzystać klasyczną teorię kolejek -- model M/M/$c$~\cite{kleinrock1975} -- jednak zakłada on stacjonarny strumień zgłoszeń, czego w~dziekanacie nie obserwujemy.
+Dlatego zastosowaliśmy podejście hybrydowe: krótkoterminowy stan kolejki liczony jest na bieżąco, a~natężenie ruchu w~kolejnych godzinach prognozuje model Prophet~\cite{taylor2018prophet}, do którego dodaliśmy kalendarz akademicki (początek semestru, terminy płatności, sesja) jako regresory.
+Wyróżnikiem OKAP jest połączenie kolejki zdalnej i~stacjonarnej w~jednej, wspólnej kolejności oraz prognoza oparta na danych konkretnej jednostki.
+
+\paragraph{Technologie.}
+Backend zrealizowaliśmy w~Pythonie z~użyciem FastAPI~\cite{fastapi}, frontend w~React i~TypeScript (aplikacja PWA, bez instalacji).
+Stan kolejki przechowywany jest w~Redis, a~historia wizyt w~PostgreSQL. Całość uruchamiana jest w~kontenerach Docker z~CI w~GitHub Actions.
+
+\begin{center}
+    \techicon{Python}{Python}
+    \techicon{FastAPI}{FastAPI}
+    \techicon{React}{React}
+    \techicon{TypeScript}{TypeScript}
+    \techicon{PostgresSQL}{PostgreSQL}
+    \techicon{Redis}{Redis}
+    \techicon{Docker}{Docker}
+    \techicon{GitHub-Actions}{CI/CD}
+\end{center}
+
+\paragraph{Założenia i~ograniczenia.}
+System nie integruje się z~uczelnianym systemem obsługi studiów -- student podaje jedynie kategorię sprawy, a~logowanie odbywa się przez konto uczelniane (OAuth2).
+Pilotaż obejmował jeden dziekanat z~trzema stanowiskami obsługi.
+Architekturę rozwiązania w~notacji C4 przedstawia diagram kontenerów na rys.~\ref{fig:arch}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\linewidth]{architektura/c4/structurizr-Kontenery.pdf}
+    \caption{Diagram kontenerów systemu OKAP (model C4, poziom 2), wygenerowany ze Structurizr DSL.}
+    \label{fig:arch}
+\end{figure}
+
+\section{Wyniki}
+
+\subsection{Zrealizowane funkcje}
+W~ramach projektu powstały wszystkie zaplanowane moduły:
+\begin{itemize}
+    \item zajmowanie miejsca w~kolejce z~telefonu wraz z~prognozą godziny obsługi i~powiadomieniem push na 10~minut przed wywołaniem;
+    \item obsługa osób bez aplikacji -- pracownik dopisuje je do tej samej kolejki, a~numer wyświetla się na ekranie w~poczekalni;
+    \item panel pracownika z~wywoływaniem kolejnych osób, przekierowaniem sprawy i~oznaczaniem nieobecności;
+    \item usługa prognostyczna aktualizująca przewidywania co 5~minut;
+    \item raport dla kierownika z~prognozowanym natężeniem ruchu na kolejny dzień (prototyp).
+\end{itemize}
+
+\subsection{Pilotaż}
+System działał produkcyjnie przez cztery tygodnie (20 dni roboczych) w~jednym dziekanacie.
+Obsłużono 3\,412 wizyt, z~czego 71\% zarejestrowano zdalnie; odsetek osób, które nie stawiły się na wywołanie, wyniósł 6\%.
+Jako punkt odniesienia przyjęliśmy ręczne pomiary czasu oczekiwania z~analogicznych czterech tygodni poprzedniego semestru.
+Średni czas spędzony fizycznie w~poczekalni spadł z~27 do 9~minut, przy czym poprawa wystąpiła w~każdym dniu tygodnia (rys.~\ref{fig:wait}).
+
+\begin{figure}[h]
+    \centering
+    \begin{tikzpicture}
+        \begin{axis}[
+            ybar, bar width=9pt, width=0.8\linewidth, height=4.6cm,
+            symbolic x coords={Pon,Wt,Śr,Czw,Pt}, xtick=data,
+            ylabel={czas oczekiwania [min]}, ymin=0, ymax=40,
+            nodes near coords, nodes near coords style={font=\scriptsize},
+            legend style={at={(0.5,1.03)}, anchor=south, font=\small, draw=none, legend columns=2, /tikz/every even column/.append style={column sep=4mm}},
+            legend cell align=left,
+            tick label style={font=\small}, label style={font=\small},
+        ]
+            \addplot[fill=gray!40, draw=gray] coordinates {(Pon,34) (Wt,29) (Śr,25) (Czw,27) (Pt,20)};
+            \addplot[fill=blue!55, draw=blue!70!black] coordinates {(Pon,12) (Wt,10) (Śr,8) (Czw,9) (Pt,6)};
+            \legend{przed wdrożeniem, pilotaż OKAP}
+        \end{axis}
+    \end{tikzpicture}
+    \caption{Średni czas fizycznego oczekiwania w~poczekalni w~poszczególnych dniach tygodnia.}
+    \label{fig:wait}
+\end{figure}
+
+\subsection{Jakość prognoz}
+Prognozy czasu oczekiwania porównaliśmy z~rzeczywistym czasem wywołania dla wszystkich wizyt zdalnych.
+Model Prophet z~kalendarzem akademickim osiągnął najmniejszy błąd spośród badanych wariantów (tab.~\ref{tab:prognozy}).
+Największe błędy występowały w~pierwszej godzinie pracy, gdy pracownicy otwierali stanowiska z~opóźnieniem -- tego zdarzenia model nie mógł przewidzieć.
+
+\begin{table}[h]
+    \centering
+    \caption{Błąd prognozy czasu oczekiwania (pilotaż, $n=2\,423$ wizyt zdalnych).}
+    \label{tab:prognozy}
+    \begin{tabular}{lrr}
+        \toprule
+        \textbf{Metoda} & \textbf{MAE [min]} & \textbf{Prognozy w~zakresie $\pm 5$~min} \\
+        \midrule
+        Średnia historyczna dla godziny & 9,8 & 38\% \\
+        Model M/M/$c$~\cite{kleinrock1975} & 7,2 & 51\% \\
+        Prophet~\cite{taylor2018prophet} & 5,3 & 64\% \\
+        \textbf{Prophet + kalendarz akademicki} & \textbf{4,1} & \textbf{76\%} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Wydajność i~testy}
+Test obciążeniowy z~symulacją 500 jednoczesnych użytkowników wykazał czas odpowiedzi API poniżej 180~ms dla 95\% żądań, bez błędów.
+Backend pokrywa 214 testów jednostkowych i~37 integracyjnych (pokrycie kodu 84\%), uruchamianych automatycznie przy każdej zmianie.
+
+\subsection{Użyteczność}
+Po pilotażu 64 studentów i~5 pracowników wypełniło kwestionariusz SUS~\cite{brooke1996sus}.
+Średni wynik wyniósł 82,5 (studenci 83,9; pracownicy 64,5), czyli znacznie powyżej średniej ok.~70 raportowanej w~badaniu Bangora i~in.~\cite{bangor2008sus}.
+Studenci najczęściej doceniali możliwość ,,załatwienia czegoś innego'' w~trakcie oczekiwania.
+Niższa ocena pracowników wynikała głównie z~konieczności ręcznego dopisywania osób bez aplikacji; uproszczenie tego procesu jest pierwszym punktem dalszych prac.
+
+\subsection{Realizacja celów}
+Tabela~\ref{tab:realizacja} zestawia uzyskane wyniki z~kryteriami z~tab.~\ref{tab:cele}.
+Cztery z~pięciu celów zostały osiągnięte w~pełni; rekomendacje obsady (C5) działają w~wersji prototypowej i~nie były jeszcze wykorzystywane przy tworzeniu grafiku.
+
+\begin{table}[h]
+    \centering
+    \caption{Realizacja celów projektu.}
+    \label{tab:realizacja}
+    \begin{tabular}{llrl}
+        \toprule
+        \textbf{ID} & \textbf{Kryterium} & \textbf{Wynik} & \textbf{Status} \\
+        \midrule
+        C1 & $\geq 50\%$ wizyt przez aplikację & 71\% & \ok \\
+        C2 & średnio $\leq 15$~min & 9~min & \ok \\
+        C3 & MAE $\leq 5$~min & 4,1~min & \ok \\
+        C4 & SUS $\geq 75$ & 82,5 & \ok \\
+        C5 & dzienna rekomendacja obsady & prototyp & \czesciowo \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\paragraph{Korzyści dla użytkowników.}
+Studenci zyskali przewidywalność -- zamiast czekać na korytarzu, przychodzą kilka minut przed wywołaniem.
+Pracownicy obsługują tę samą liczbę osób w~spokojniejszych warunkach, a~kierownik po raz pierwszy dysponuje danymi o~rzeczywistym rozkładzie ruchu w~ciągu dnia.
+
+\section{Wnioski}
+Projekt pokazał, że prosty mechanizm zdalnej kolejki, uzupełniony o~prognozę uwzględniającą kalendarz akademicki, pozwala trzykrotnie skrócić czas spędzany w~poczekalni bez zmiany liczby stanowisk ani sposobu pracy dziekanatu.
+Za najważniejsze osiągnięcie zespołu uznajemy model prognostyczny, którego błąd (4,1~min) jest na tyle mały, że studenci faktycznie planowali na jego podstawie swój przyjazd.
+
+\section{Kierunki rozwoju}
+\begin{itemize}
+    \item Uproszczenie obsługi osób bez aplikacji, np.\ przez kod QR w~poczekalni.
+    \item Pełne wdrożenie rekomendacji obsady stanowisk i~ocena ich wpływu na grafik.
+    \item Uwzględnienie opóźnionego otwarcia stanowisk w~modelu prognostycznym.
+    \item Pilotaż w~kolejnych jednostkach uczelni i~porównanie wyników między nimi.
+\end{itemize}
+
+\section*{Podziękowania}
+Dziękujemy pracownikom dziekanatu, którzy zgodzili się na udział w~pilotażu, oraz wszystkim studentom testującym system.
+
+\bibliographystyle{plain}
+\bibliography{raport}
+
+\end{document}
