@@ -1,0 +1,31 @@
+name: Build LaTeX reports
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install TeX Live
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y latexmk texlive-latex-extra texlive-fonts-extra texlive-lang-polish texlive-pictures
+      - name: Compile template
+        run: latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
+      - name: Compile example report
+        if: ${{ hashFiles('example-report/raport.tex') != '' }}
+        working-directory: example-report
+        run: latexmk -pdf -interaction=nonstopmode -halt-on-error raport.tex
+      - name: Upload PDFs
+        uses: actions/upload-artifact@v4
+        with:
+          name: zpi-day-pdfs
+          path: |
+            main.pdf
+            example-report/raport.pdf
+          if-no-files-found: error
