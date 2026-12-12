@@ -1,23 +1,27 @@
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesClass{zpiday}[2026/12/09 ZPI Day report class]
-\LoadClass{article}
 
 
 \RequirePackage{kvoptions}  % Pakiet do obsługi opcji klucz-wartość
 \SetupKeyvalOptions{family=zpi, prefix=zpi@}
 
 % Definicje opcji klucz-wartość
-\DeclareStringOption[2000]{edition}
+\DeclareStringOption[\the\year]{edition}
+
+% Opcje językowe i przekierowanie pozostałych opcji do klasy bazowej
+\newif\ifzpi@english
+\zpi@englishfalse
+\DeclareVoidOption{english}{\zpi@englishtrue}
+\DeclareVoidOption{polish}{\zpi@englishfalse}
+\DeclareDefaultOption{\PassOptionsToClass{\CurrentOption}{article}}
 \ProcessKeyvalOptions*
+\LoadClass{article}
 
 
-\RequirePackage[a4paper,top=1.85cm,left=2.5cm,right=2.5cm,bottom=2cm,headsep = 5mm]{geometry}
-%\RequirePackage{pgffor}
+\RequirePackage[a4paper,top=1.85cm,left=2.5cm,right=2.5cm,bottom=2cm,headheight=18pt,headsep = 5mm]{geometry}
 \RequirePackage{setspace}
-\onehalfspacing
+\singlespacing
 \RequirePackage[T1]{fontenc}
-%\RequirePackage[lining]{InriaSans}
-%\renewcommand*\oldstylenums[1]{{\fontfamily{InriaSans-OsF}\selectfont #1}}
 
 \RequirePackage[sfdefault,light]{FiraSans} %% option 'sfdefault' activates Fira Sans as the default text font
 \renewcommand*\oldstylenums[1]{{\firaoldstyle #1}}
@@ -25,13 +29,33 @@
 %% The font package uses mweights.sty which has som issues with the
 %% \normalfont command. The following two lines fixes this issue.
 \let\oldnormalfont\normalfont
-\def\normalfont{\oldnormalfont\mdseries}
+\protected\def\normalfont{\oldnormalfont\mdseries}
 \RequirePackage{etoolbox}
 \RequirePackage{ragged2e}
-\RequirePackage{babel}
+% Dwujęzyczna konfiguracja babel oraz polska etykieta tabel
+\ifzpi@english
+  \RequirePackage[polish,main=english]{babel}
+\else
+  \RequirePackage[english,main=polish]{babel}
+\fi
+\addto\captionspolish{\renewcommand{\tablename}{Tabela}}
 \RequirePackage{pgffor}
 \RequirePackage{graphicx}
-\renewcommand{\baselinestretch}{1.0}
+% Typografia matematyki, mikrotypografia, łamanie URL, tabele i podpisy
+\RequirePackage{mathastext}
+\ifzpi@english\else
+  \RequirePackage{icomma}
+\fi
+\RequirePackage{microtype}
+\RequirePackage{array}
+\RequirePackage{tabularx}
+\RequirePackage{xurl}
+\PassOptionsToPackage{table}{xcolor}
+\RequirePackage{xcolor}
+\RequirePackage{booktabs}
+\RequirePackage{caption}
+\captionsetup{font=small, labelfont=bf, labelsep=period, skip=6pt}
+\captionsetup[table]{position=top}
 % header
 \RequirePackage{fancyhdr}
 
@@ -39,61 +63,66 @@
 \newcommand{\orcid}[1]{\textsuperscript{\orcidlink{#1}}}
 
 
-\setlength{\headheight}{17.84526pt}
-
 \fancypagestyle{fancy}{
        \fancyhf{} %Clear Everything.
-       %\fancyfoot[C]{\thepage} %Page Number
-       \renewcommand{\headrule}{\vspace*{1mm}\hrule height 1pt}
-       % \renewcommand{\footrulewidth}{1pt}
-       % \fancyfoot[L]{BOTTOM LEFT}
-       % \fancyfoot[R]{BOTTOM RIGHT}
+       \fancyfoot[C]{\thepage} %Page Number
+       \renewcommand{\headrulewidth}{1pt}
+       \renewcommand{\footrulewidth}{0pt}
        \fancyhead[C]{ZPI \zpi@edition}
 }
 \pagestyle{fancy}
 % Definicja zmiennej title
 
-\def\title#1{\gdef\@title{#1}}
+% Bufory metadanych PDF
+\def\zpi@pdftitle{}
+\def\zpi@pdfacronym{}
+\def\zpi@pdfmembers{}
+
+\renewcommand{\title}[1]{\gdef\@title{#1}\gdef\zpi@pdftitle{#1}}
 \def\@title{\@latex@error{No \noexpand\title given}\@ehc}
 
-\def\acronym#1{\gdef\@acronym{#1}}
+\newcommand{\acronym}[1]{\gdef\@acronym{#1}\gdef\zpi@pdfacronym{#1}}
 \def\@acronym{\@latex@error{No \noexpand\acronym given}\@ehc}
 
-\def\projectLogo#1{\gdef\@projectLogo{#1}}
+\newcommand{\projectLogo}[1]{\gdef\@projectLogo{#1}}
 \def\@projectLogo{\@latex@error{No \noexpand\projectLogo given}\@ehc}
 
-\def\members#1{\gdef\@members{#1}}
+\newcommand{\members}[1]{\gdef\@members{#1}\gdef\zpi@pdfmembers{#1}}
 \def\@members{\@latex@error{No \noexpand\members given}\@ehc}
 
-\def\supervisor#1{\gdef\@supervisor{#1}}
+\newcommand{\supervisor}[1]{\gdef\@supervisor{#1}}
 % afiliacja (opcjonalna) -- drukowana pod opiekunem, jeśli podana
-\def\affiliation#1{\gdef\@affiliation{#1}}
+\newcommand{\affiliation}[1]{\gdef\@affiliation{#1}}
 \def\@affiliation{}
 \def\@supervisor{\@latex@error{No \noexpand\supervisor given}\@ehc}
 
-\def\projectDescription#1{\gdef\@projectDescription{#1}}
+\newcommand{\projectDescription}[1]{\gdef\@projectDescription{#1}}
 \def\@projectDescription{\@latex@error{No \noexpand\projectDescription given}\@ehc}
 
-\def\techStackIcons#1{\gdef\@techStackIcons{#1}}
+\newcommand{\techStackIcons}[1]{\gdef\@techStackIcons{#1}}
 \def\@techStackIcons{\@latex@error{No \noexpand\techStackIcons given}\@ehc}
 
-\def\techStackDescription#1{\gdef\@techStackDescription{#1}}
+\newcommand{\techStackDescription}[1]{\gdef\@techStackDescription{#1}}
 \def\@techStackDescription{\@latex@error{No \noexpand\techStackDescription given}\@ehc}
 
-\def\roadMap#1{\gdef\@roadMap{#1}}
+\newcommand{\roadMap}[1]{\gdef\@roadMap{#1}}
 \def\@roadMap{\@latex@error{No \noexpand\roadMap given}\@ehc}
 
-\def\zpiDayLogo#1{\gdef\@zpiDayLogo{#1}}
+\newcommand{\zpiDayLogo}[1]{\gdef\@zpiDayLogo{#1}}
 \def\@zpiDayLogo{images/zpi-day-logo.png}
 
-\def\and{~\textbullet~}%
+\renewcommand{\and}{~\textbullet~}%
 \renewcommand{\headruleskip}{2pt}
 %\RequirePackage{showframe}
 
 \RequirePackage{titlesec}
 \RequirePackage{multicol}
 
-\titleformat{\section}{\normalfont\Large\bfseries}{\thesection\hspace*{1em}}{0pt}{\MakeUppercase}[\hrule]
+\titleformat{\section}{\normalfont\Large\bfseries}{\thesection\hspace*{1em}}{0pt}{\MakeUppercase}[\vspace{2pt}\titlerule]
+% Formatowanie podsekcji i akapitów
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection\hspace*{0.75em}}{0pt}{}
+\titleformat{\paragraph}[runin]{\normalfont\normalsize\bfseries}{}{0pt}{}
+\titlespacing*{\paragraph}{0pt}{1.5ex plus 0.5ex minus 0.2ex}{0.75em}
 
 \newcommand\OnRight[1]{%
   \unskip           % (1)
@@ -104,20 +133,35 @@
   \mbox{#1}%          (6)
 }
 
-\renewcommand{\maketitle}{
-    \begin{center}
-        \noindent\begin{tabular}{@{}p{2cm}p{11cm}p{2cm}@{}}
-      \parbox{2cm}{ \includegraphics[width=2cm]{\@projectLogo} } 
-    & \parbox{11cm}{\centering \textbf{\Huge\@acronym \\\vspace*{2mm} \LARGE{\@title} } } & \parbox{2cm}{\includegraphics[width=2cm]{\@zpiDayLogo}}
-        \end{tabular}       
-    \end{center} 
-    \hrule 
-    \vspace*{0.05em}
-    {\begin{flushleft}\large 
-    \textbf{\TheMembers}:  
-        {\def\and{\egroup~\textbullet\ \hbox\bgroup}\hbox\bgroup\@members\egroup} \\\vspace*{0.5em} \textbf{\TheSupervisor:} \@supervisor
-    \ifx\@affiliation\@empty\else \\\vspace*{0.5em} \textbf{\TheAffiliation:} \@affiliation\fi
-    \end{flushleft}}\hrule\vspace*{0.2em}
+% Skład listy autorów (niełamliwe bloki, symetryczne odstępy)
+\newcommand{\zpi@renderMembers}{%
+  \begingroup
+    \def\and{\unskip\egroup~\textbullet\ \hbox\bgroup\ignorespaces}%
+    \hbox\bgroup\ignorespaces\@members\unskip\egroup
+  \endgroup
+}
+
+% Blok tytułowy (układ tabularx, limit wysokości logotypów, interlinia wielowierszowa)
+\renewcommand{\maketitle}{%
+    \begingroup
+        \renewcommand{\tabularxcolumn}[1]{m{##1}}%
+        \noindent\begin{tabularx}{\textwidth}{@{} >{\centering\arraybackslash}m{2cm} >{\centering\arraybackslash}X >{\centering\arraybackslash}m{2cm} @{}}
+            \includegraphics[width=2cm,height=2cm,keepaspectratio]{\@projectLogo}%
+          & {\Huge\bfseries\@acronym\par}\vspace{2mm}{\LARGE\bfseries\@title\par}%
+          & \includegraphics[width=2cm,height=2cm,keepaspectratio]{\@zpiDayLogo}%
+        \end{tabularx}%
+    \endgroup
+    \par\vspace{2mm}%
+    \noindent\rule{\linewidth}{0.5pt}%
+    \par\vspace{2mm}%
+    {\raggedright\large
+    \textbf{\TheMembers:} \zpi@renderMembers\\[0.5em]%
+    \textbf{\TheSupervisor:} \@supervisor%
+    \ifdefempty{\@affiliation}{}{%
+      \\[0.5em]\textbf{\TheAffiliation:} \@affiliation%
+    }%
+    \par}%
+    \vspace{2mm}\noindent\rule{\linewidth}{0.5pt}\par\vspace{4mm}%
 }
 
 
@@ -153,5 +197,24 @@
 \RequirePackage{cite}
 
 % hyperref ładowany jako ostatni
-\RequirePackage{hyperref}
-\RequirePackage{orcidlink}
+% Opóźnienie na koniec preambuły, brak ramek linków, metadane PDF
+\AtEndPreamble{%
+  \RequirePackage[hidelinks]{hyperref}%
+  \RequirePackage{orcidlink}%
+  \pdfstringdefDisableCommands{%
+    \def\orcid#1{}%
+    \def\and{, }%
+    \def\\{ }%
+    \def\newline{ }%
+  }%
+  \ifdefempty{\zpi@pdftitle}{}{%
+    \ifdefempty{\zpi@pdfacronym}{%
+      \hypersetup{pdftitle={\zpi@pdftitle}}%
+    }{%
+      \hypersetup{pdftitle={\zpi@pdfacronym\ -- \zpi@pdftitle}}%
+    }%
+  }%
+  \ifdefempty{\zpi@pdfmembers}{}{%
+    \hypersetup{pdfauthor={\zpi@pdfmembers}}%
+  }%
+}
