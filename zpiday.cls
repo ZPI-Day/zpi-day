@@ -32,13 +32,17 @@
 \protected\def\normalfont{\oldnormalfont\mdseries}
 \RequirePackage{etoolbox}
 \RequirePackage{ragged2e}
-% Dwujęzyczna konfiguracja babel oraz polska etykieta tabel
+% Dwujęzyczna konfiguracja babel oraz polskie etykiety tabel i abstraktu
 \ifzpi@english
   \RequirePackage[polish,main=english]{babel}
 \else
   \RequirePackage[english,main=polish]{babel}
 \fi
-\addto\captionspolish{\renewcommand{\tablename}{Tabela}}
+\addto\captionspolish{%
+  \renewcommand{\tablename}{Tabela}%
+  \renewcommand{\abstractname}{Abstrakt}%
+}
+
 \RequirePackage{pgffor}
 \RequirePackage{graphicx}
 % Typografia matematyki, mikrotypografia, łamanie URL, tabele i podpisy
