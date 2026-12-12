@@ -61,6 +61,8 @@
 
 %for ORCID formating
 \newcommand{\orcid}[1]{\textsuperscript{\orcidlink{#1}}}
+% Opcjonalna rola autora w metryczce
+\newcommand{\role}[1]{\unskip\ {\normalsize(#1)}}
 
 
 \fancypagestyle{fancy}{
@@ -133,11 +135,11 @@
   \mbox{#1}%          (6)
 }
 
-% Skład listy autorów (niełamliwe bloki, symetryczne odstępy)
+% Skład listy autorów (bezpieczne łamanie długich wpisów, symetryczne odstępy)
 \newcommand{\zpi@renderMembers}{%
   \begingroup
-    \def\and{\unskip\egroup~\textbullet\ \hbox\bgroup\ignorespaces}%
-    \hbox\bgroup\ignorespaces\@members\unskip\egroup
+    \def\and{\unskip~\textbullet\ \ignorespaces}%
+    \ignorespaces\@members\unskip
   \endgroup
 }
 
@@ -203,6 +205,7 @@
   \RequirePackage{orcidlink}%
   \pdfstringdefDisableCommands{%
     \def\orcid#1{}%
+    \def\role#1{}%
     \def\and{, }%
     \def\\{ }%
     \def\newline{ }%
