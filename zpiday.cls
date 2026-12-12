@@ -194,7 +194,10 @@
 
 \setlength{\absleftindent}{0.2cm} 
 \setlength{\absrightindent}{0.2cm}
-\RequirePackage{cite}
+
+% Bibliografia (biblatex + biber) i cudzysłowy zależne od języka
+\RequirePackage{csquotes}
+\RequirePackage[backend=biber,style=numeric-comp]{biblatex}
 
 % hyperref ładowany jako ostatni
 % Opóźnienie na koniec preambuły, brak ramek linków, metadane PDF

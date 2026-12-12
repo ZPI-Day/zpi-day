@@ -9,6 +9,8 @@
 *.synctex.gz
 *.toc
 *.pdf
+*.bcf
+*.run.xml
 !images/*.pdf
 !icons/*.pdf
 !example-report/architektura/c4/*.pdf
