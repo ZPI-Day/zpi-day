@@ -27,13 +27,19 @@
 \renewcommand*\oldstylenums[1]{{\firaoldstyle #1}}
 
 \RequirePackage{etoolbox}
-% Dwujęzyczna konfiguracja babel oraz polska etykieta tabel
+\RequirePackage{ragged2e}
+% Dwujęzyczna konfiguracja babel oraz polskie etykiety tabel i abstraktu
 \ifzpi@english
   \RequirePackage[polish,main=english]{babel}
 \else
   \RequirePackage[english,main=polish]{babel}
 \fi
-\addto\captionspolish{\renewcommand{\tablename}{Tabela}}
+\addto\captionspolish{%
+  \renewcommand{\tablename}{Tabela}%
+  \renewcommand{\abstractname}{Abstrakt}%
+}
+
+\RequirePackage{pgffor}
 \RequirePackage{graphicx}
 % Typografia matematyki, mikrotypografia, łamanie URL, tabele i podpisy
 \RequirePackage{mathastext}
@@ -55,6 +61,8 @@
 
 %for ORCID formating
 \newcommand{\orcid}[1]{\textsuperscript{\orcidlink{#1}}}
+% Opcjonalna rola autora w metryczce
+\newcommand{\role}[1]{\unskip\ {\normalsize(#1)}}
 
 
 \fancypagestyle{fancy}{
@@ -104,11 +112,20 @@
 \titleformat{\paragraph}[runin]{\normalfont\normalsize\bfseries}{}{0pt}{}
 \titlespacing*{\paragraph}{0pt}{1.5ex plus 0.5ex minus 0.2ex}{0.75em}
 
-% Skład listy autorów (niełamliwe bloki, symetryczne odstępy)
+\newcommand\OnRight[1]{%
+  \unskip           % (1)
+  \hfill            % (2)
+  \penalty100\relax % (3)
+  \hspace*{0.5em}%    (4)
+  \hspace*{\fill}%    (5)
+  \mbox{#1}%          (6)
+}
+
+% Skład listy autorów (bezpieczne łamanie długich wpisów, symetryczne odstępy)
 \newcommand{\zpi@renderMembers}{%
   \begingroup
-    \def\and{\unskip\egroup~\textbullet\ \hbox\bgroup\ignorespaces}%
-    \hbox\bgroup\ignorespaces\@members\unskip\egroup
+    \def\and{\unskip~\textbullet\ \ignorespaces}%
+    \ignorespaces\@members\unskip
   \endgroup
 }
 
@@ -165,6 +182,7 @@
   \RequirePackage{orcidlink}%
   \pdfstringdefDisableCommands{%
     \def\orcid#1{}%
+    \def\role#1{}%
     \def\and{, }%
     \def\\{ }%
     \def\newline{ }%
