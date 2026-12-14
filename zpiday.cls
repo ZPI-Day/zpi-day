@@ -26,10 +26,6 @@
 \RequirePackage[sfdefault,light]{FiraSans} %% option 'sfdefault' activates Fira Sans as the default text font
 \renewcommand*\oldstylenums[1]{{\firaoldstyle #1}}
 
-%% The font package uses mweights.sty which has som issues with the
-%% \normalfont command. The following two lines fixes this issue.
-\let\oldnormalfont\normalfont
-\protected\def\normalfont{\oldnormalfont\mdseries}
 \RequirePackage{etoolbox}
 \RequirePackage{ragged2e}
 % Dwujęzyczna konfiguracja babel oraz polskie etykiety tabel i abstraktu
@@ -102,27 +98,13 @@
 \def\@affiliation{}
 \def\@supervisor{\@latex@error{No \noexpand\supervisor given}\@ehc}
 
-\newcommand{\projectDescription}[1]{\gdef\@projectDescription{#1}}
-\def\@projectDescription{\@latex@error{No \noexpand\projectDescription given}\@ehc}
-
-\newcommand{\techStackIcons}[1]{\gdef\@techStackIcons{#1}}
-\def\@techStackIcons{\@latex@error{No \noexpand\techStackIcons given}\@ehc}
-
-\newcommand{\techStackDescription}[1]{\gdef\@techStackDescription{#1}}
-\def\@techStackDescription{\@latex@error{No \noexpand\techStackDescription given}\@ehc}
-
-\newcommand{\roadMap}[1]{\gdef\@roadMap{#1}}
-\def\@roadMap{\@latex@error{No \noexpand\roadMap given}\@ehc}
-
 \newcommand{\zpiDayLogo}[1]{\gdef\@zpiDayLogo{#1}}
 \def\@zpiDayLogo{images/zpi-day-logo.png}
 
 \renewcommand{\and}{~\textbullet~}%
 \renewcommand{\headruleskip}{2pt}
-%\RequirePackage{showframe}
 
 \RequirePackage{titlesec}
-\RequirePackage{multicol}
 
 \titleformat{\section}{\normalfont\Large\bfseries}{\thesection\hspace*{1em}}{0pt}{\MakeUppercase}[\vspace{2pt}\titlerule]
 % Formatowanie podsekcji i akapitów
@@ -184,23 +166,14 @@
     \iflanguage{polish}{Autorzy}{Authors}%
 }
 
-\newcommand{\TheDescription}{%
-    \iflanguage{polish}{Opis projektu}{Project description}%
-}
-
-\newcommand{\TheTechStack}{%
-    \iflanguage{polish}{Technologie}{Tech Stack}%
-}
-
-\newcommand{\TheRoadMap}{%
-    \iflanguage{polish}{Mapa drogowa}{The Roadmap}%
-}
-
 \RequirePackage{abstract}
 
 \setlength{\absleftindent}{0.2cm} 
 \setlength{\absrightindent}{0.2cm}
-\RequirePackage{cite}
+
+% Bibliografia (biblatex + biber) i cudzysłowy zależne od języka
+\RequirePackage{csquotes}
+\RequirePackage[backend=biber,style=numeric-comp]{biblatex}
 
 % hyperref ładowany jako ostatni
 % Opóźnienie na koniec preambuły, brak ramek linków, metadane PDF
